@@ -6,6 +6,8 @@ const fs = require('fs');
 const path = require('path');
 const fetch = require('node-fetch');
 
+const places = require('./places');
+
 const app = express();
 app.use(express.json());
 app.use((req, res, next) => {
@@ -69,28 +71,40 @@ function saveCache(c) {
   catch (e) { console.warn('[cache] write failed (read-only fs?):', e.message); }
 }
 
+// places.js needs the same project. With SUPABASE_SECRET_KEY set on Render it
+// also saves new venues; without it, it can only read them.
+places.configure({ SUPABASE_URL, SUPABASE_KEY });
+
+const lastGood = {};
+
 // ---------- SUPABASE: manually added events ----------
 async function fetchSupabaseEvents(city) {
   try {
-    const url = `${SUPABASE_URL}/rest/v1/events?city=ilike.${encodeURIComponent(city)}&select=*`;
-    const res = await fetch(url, {
-      headers: {
-        'apikey': SUPABASE_KEY,
-        'Authorization': `Bearer ${SUPABASE_KEY}`,
-      },
-    });
-    if (!res.ok) {
-      console.warn(`[supabase] ${city} responded ${res.status}`);
-      return [];
+    // Supabase hands out at most 1000 rows per request, so ask in pages.
+    const url = `${SUPABASE_URL}/rest/v1/events?city=ilike.${encodeURIComponent(city)}&select=*&order=id&limit=1000`;
+    const rows = [];
+    for (let offset = 0; ; offset += 1000) {
+      const res = await fetch(`${url}&offset=${offset}`, {
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${SUPABASE_KEY}`,
+        },
+      });
+      if (!res.ok) throw new Error(`responded ${res.status}`);
+      const page = await res.json();
+      rows.push(...page);
+      if (page.length < 1000) break;
     }
-    const rows = await res.json();
-    return rows.map(r => {
+    const events = rows.map(r => {
       let dayOffset = 0;
       if (r.date) {
         const evDay = new Date(r.date); evDay.setHours(0,0,0,0);
         const today = new Date(); today.setHours(0,0,0,0);
         dayOffset = Math.round((evDay.getTime() - today.getTime()) / 86400000);
       }
+      // An exhibition that opened weeks ago is on today, not weeks in the past.
+      const ongoing = r.event_kind === 'ongoing';
+      if (ongoing && dayOffset < 0) dayOffset = 0;
       return {
         id: r.id,
         name: r.name,
@@ -113,21 +127,31 @@ async function fetchSupabaseEvents(city) {
         vibeChecks: [],
         visibility: 'public',
         dayOffset,
+        eventKind: ongoing ? 'ongoing' : 'point',
+        dateEnd: r.date_end || null,
+        openingHours: r.opening_hours || null,
+        openFrom: r.open_from || null,
+        openTo: r.open_to || null,
+        closedDays: r.closed_days || [],
       };
-    });
+    }).filter(e => !(e.dateEnd && new Date(e.dateEnd) < new Date()));
+    lastGood['supabase:' + city.toLowerCase()] = events;
+    return events;
   } catch (e) {
-    console.warn('[supabase] fetch failed:', e.message);
-    return [];
+    // A hiccup should not empty the city: keep serving what we had.
+    console.warn(`[supabase] ${city} fetch failed:`, e.message);
+    return lastGood['supabase:' + city.toLowerCase()] || [];
   }
 }
 
 // ---------- RESIDENT ADVISOR ----------
-async function fetchRAByAreaId(city, cityId) {
-  if (!cityId) return [];
+// RA gives 100 events a page. Big cities have several pages in two weeks.
+const RA_MAX_PAGES = 6;
+
+async function fetchRAPage(city, cityId, page) {
   const today = new Date().toISOString().split('T')[0];
   const twoWeeks = new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0];
 
-  try {
     const res = await fetch('https://ra.co/graphql', {
       method: 'POST',
       headers: {
@@ -152,17 +176,39 @@ async function fetchRAByAreaId(city, cityId) {
           },
           filterOptions: { genre: true, eventType: true },
           pageSize: 100,
-          page: 1,
+          page,
           sort: { listingDate: { order: 'ASCENDING' } },
         },
       }),
     });
-    if (!res.ok) { console.warn(`[RA] ${city} responded ${res.status}`); return []; }
+    if (!res.ok) throw new Error(`responded ${res.status}`);
     const data = await res.json();
-    if (data.errors) { console.warn('[RA] errors:', JSON.stringify(data.errors).slice(0,200)); return []; }
+    if (data.errors) throw new Error(JSON.stringify(data.errors).slice(0, 200));
 
-    const listings = data?.data?.eventListings?.data || [];
-    const total = data?.data?.eventListings?.totalResults;
+    return {
+      listings: data?.data?.eventListings?.data || [],
+      total: data?.data?.eventListings?.totalResults || 0,
+    };
+}
+
+async function fetchRAByAreaId(city, cityId) {
+  if (!cityId) return [];
+  try {
+    const listings = [];
+    let total = 0;
+    for (let page = 1; page <= RA_MAX_PAGES; page++) {
+      let got;
+      try { got = await fetchRAPage(city, cityId, page); }
+      catch (e) {
+        if (page === 1) throw e;
+        console.warn(`[RA] ${city} page ${page}:`, e.message);
+        break;
+      }
+      listings.push(...got.listings);
+      total = got.total;
+      if (!got.listings.length || listings.length >= total) break;
+      await sleep(500);
+    }
     console.log(`[RA] ${city}: ${listings.length} returned, totalResults=${total}`);
     const seen = new Set();
     const unique = listings.filter(item => {
@@ -207,7 +253,7 @@ async function fetchRAByAreaId(city, cityId) {
     });
   } catch (e) {
     console.warn(`[RA] ${city} fetch failed:`, e.message);
-    return [];
+    return null;
   }
 }
 
@@ -217,8 +263,48 @@ async function fetchRA(city) {
     console.warn('[RA] ' + city + ': no area id configured');
     return [];
   }
-  return fetchRAByAreaId(city, id);
+
+  // RA listings change slowly. Asking every six hours instead of every twenty
+  // minutes covers the extra pages with far fewer requests overall.
+  const key = city.toLowerCase();
+  const kept = raKept[key];
+  if (kept && Date.now() - kept.at < RA_REFRESH_MS) return freshen(kept.events);
+  const events = await fetchRAByAreaId(city, id);
+  if (events) { raKept[key] = { at: Date.now(), events }; return freshen(events); }
+  return kept ? freshen(kept.events) : [];
 }
+
+const RA_REFRESH_MS = 6 * 60 * 60 * 1000;
+const raKept = {};
+
+// "Today" moves on while the list is kept, so recount the days each time.
+function freshen(events) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  return events.map(e => {
+    const d = new Date(e.date); d.setHours(0, 0, 0, 0);
+    return { ...e, dayOffset: Math.round((d - today) / 86400000) };
+  }).filter(e => !(e.dayOffset < -1));
+}
+
+// ---------- SAME EVENT FROM TWO SOURCES ----------
+const words = s => new Set(String(s || '').toLowerCase()
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .split(/[^a-z0-9]+/).filter(w => w.length > 2 && !['the', 'and', 'with', 'berlin', 'budapest', 'club', 'presents', 'live', 'night'].includes(w)));
+function alike(a, b) {
+  const A = words(a), B = words(b);
+  if (!A.size || !B.size) return 0;
+  let n = 0;
+  for (const w of A) if (B.has(w)) n++;
+  return n / Math.max(Math.min(A.size, B.size), 1);
+}
+// Same day, same venue, similar name: the Supabase copy wins, it has a description.
+function dropRepeats(ra, supabase) {
+  return ra.filter(e => !supabase.some(s =>
+    s.eventKind !== 'ongoing' &&
+    String(s.date).slice(0, 10) === String(e.date).slice(0, 10) &&
+    alike(s.venue, e.venue) >= 0.6 && alike(s.name, e.name) >= 0.6));
+}
+
 // RA's genre taxonomy -> presence categories.
 // RA is dance-music-first, so most land in electronic/club, but the
 // quieter end (ambient, jazz, experimental) gets its own colour.
@@ -341,7 +427,6 @@ function saveGeo(g) {
 }
 
 const geoCache = loadGeo();
-let geoDirty = false;
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -364,52 +449,6 @@ function cleanAddress(addr, city) {
   return a + ', ' + city;
 }
 
-async function geocodeOne(address) {
-  const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&q='
-    + encodeURIComponent(address);
-  const res = await fetch(url, {
-    headers: {
-      'User-Agent': 'presence-app/1.0 (event discovery; contact: marcell.szuha@gmail.com)',
-      'Accept': 'application/json',
-    },
-  });
-  if (!res.ok) throw new Error('nominatim ' + res.status);
-  const json = await res.json();
-  if (!json.length) return null;
-  return { lat: parseFloat(json[0].lat), lng: parseFloat(json[0].lon) };
-}
-
-async function geocodeEvents(events, city) {
-  let looked = 0;
-  for (const ev of events) {
-    if (ev.lat && ev.lng) continue;
-    const key = cleanAddress(ev.address, city);
-    if (!key) continue;
-
-    if (geoCache[key] !== undefined) {
-      const hit = geoCache[key];
-      if (hit) { ev.lat = hit.lat; ev.lng = hit.lng; }
-      continue;
-    }
-
-    if (looked >= 25) continue;
-
-    try {
-      await sleep(1100);
-      const coords = await geocodeOne(key);
-      geoCache[key] = coords;
-      geoDirty = true;
-      looked++;
-      if (coords) { ev.lat = coords.lat; ev.lng = coords.lng; }
-    } catch (e) {
-      console.warn('[geo] failed:', key, e.message);
-    }
-  }
-  if (geoDirty) { saveGeo(geoCache); geoDirty = false; }
-  const placed = events.filter(e => e.lat && e.lng).length;
-  console.log('[geo] ' + city + ': ' + placed + '/' + events.length + ' placed (' + looked + ' new lookups)');
-  return events;
-}
 function enrichWithCoords(events, city) {
   return events.map(ev => {
     if (ev.lat && ev.lng) return ev; // already has coords
@@ -422,6 +461,17 @@ function enrichWithCoords(events, city) {
   });
 }
 
+// handOnly: events from our own table already have a position, so there only a
+// correction made by hand may move them.
+function applyPlaces(events, city, handOnly = false) {
+  for (const ev of events) {
+    const p = places.get(ev.venue, city);
+    if (!p || (handOnly && ev.lat && ev.lng && p.source !== 'hand')) continue;
+    ev.lat = p.lat; ev.lng = p.lng;
+  }
+  return events;
+}
+
 async function refreshCity(city) {
   console.log(`[refresh] ${city}...`);
   const [raEvents, supaEvents] = await Promise.all([
@@ -430,11 +480,17 @@ async function refreshCity(city) {
   ]);
   // Manual Supabase events take priority — they're curated
   // Seed-file coords are instant. Anything already in the geocache is instant too.
-  const seeded = enrichWithCoords(raEvents, city);
+  // Order of trust: places table, then a lookup of RA's own address, then the
+  // old seed file for whatever is left. Hand corrections win over everything.
+  try { await places.load(city, REFRESH_MS); }
+  catch (e) { console.warn('[places]', e.message); }
+  const seeded = applyPlaces(raEvents, city);
   applyGeoCache(seeded, city);
+  enrichWithCoords(seeded, city).forEach((e, i) => { seeded[i] = e; });
   applyOverrides(seeded, city);
+  applyPlaces(supaEvents, city, true);
   const inTown = dropOutOfTown(seeded, city);
-  const merged = [...supaEvents, ...inTown];
+  const merged = [...supaEvents, ...dropRepeats(inTown, supaEvents)];
   const cache = loadCache();
   cache[city.toLowerCase()] = { events: merged, updatedAt: Date.now() };
   saveCache(cache);
@@ -499,9 +555,10 @@ async function runGeoQueue() {
     const item = geoQueue.shift();
     if (geoCache[item.key] !== undefined) continue;
     try {
-      await sleep(1100);
-      console.log('[geo] lookup: ' + item.key);
-      const coords = await geocodeOne(item.key);
+      // Looks up name and address, compares them, and remembers the venue.
+      console.log('[geo] lookup: ' + item.ev.venue + ', ' + item.key);
+      const hit = await places.find({ name: item.ev.venue, address: item.key, city: item.city });
+      const coords = hit ? { lat: hit.lat, lng: hit.lng } : null;
       geoCache[item.key] = coords;
       saveGeo(geoCache);
       if (coords) {
