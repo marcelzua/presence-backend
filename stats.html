@@ -82,6 +82,7 @@ function render(D){
   T('People this month',fmt(D.month),D.monthPrev?`last month: ${fmt(D.monthPrev)}`:'since the 1st'),
   T('New people',fmt(fresh),'in the last '+D.days+' days'),
   T('Vibe checks sent',fmt(U('vibe_send')),change(U('vibe_send'),P('vibe_send'))),
+  T('New through a link',fmt(U('link_new')),'people who came in by invitation'),
   T('Events sought',fmt(U('seek')),change(U('seek'),P('seek')))),
   h('p',{class:'says',style:'margin:18px 0 0'},'Everyone so far: '+plural(D.everyone,'person','people')+'. A "person" is one phone or browser. We never know whose.')));
  // daily
@@ -105,7 +106,7 @@ function render(D){
  g.append(card('s6','Does the vibe bar work?',vo?`${pct(vs,vo)} of every 100 openings end in a sent vibe.`+(U('vibe_fix')/vo>.25?' Many people reposition it again and again: the bar is still hard to set.':''):null,vo||U('vibe_early')?[bars(V,VI),table(['Step','Now','Period before'],V.map((x,i)=>[x[0],x[1],P(['vibe_open','vibe_send','vibe_close','vibe_fix','vibe_early','vibe_away','gps_yes','gps_no'][i])]))]:none()));
  // functions
  g.append(sec('FUNCTIONS (daily totals, nobody\'s name on them)'));
- const F=[['event opened','event_open'],['card opened on the map','map_card'],['seek','seek'],['shun','shun'],['undo a shun','undo'],['dtl','event_dtl'],['search','search'],['genre filter',null],['kids switched on','kids_on'],['city changed','city_change'],['pass it on','pass_on'],['private event created','private_new'],['route opened','screen_route'],['now on the map','map_now']]
+ const F=[['event opened','event_open'],['card opened on the map','map_card'],['seek','seek'],['shun','shun'],['undo a shun','undo'],['dtl','event_dtl'],['search','search'],['genre filter',null],['kids switched on','kids_on'],['city changed','city_change'],['pass it on','pass_on'],['private event created','private_new'],['invitation link opened','link_open'],['sought from a link','link_seek'],['route opened','screen_route'],['now on the map','map_now']]
   .map(([l,k])=>k?[l,U(k),P(k)]:[l,det('genre_filter').reduce((a,b)=>a+b[1],0),null]).sort((a,b)=>b[1]-a[1]);
  const sum=F.reduce((a,b)=>a+b[1],0),dead=F.filter(x=>!x[1]).map(x=>x[0]);
  g.append(card('s7','What gets used, what doesn\'t',sum?`"${F[0][0]}" is used most.`+(dead.length?` Not used at all: ${dead.join(', ')}.`:` Used least: ${F[F.length-1][0]}.`):null,sum?[bars(F.map(x=>[x[0],x[1]]),VI,(n,i)=>F[i][2]==null?[]:[[fmt(F[i][2]),'in the period before']]),table(['Function','Now','Period before'],F.map(x=>[x[0],x[1],x[2]==null?'–':x[2]]))]:none()));

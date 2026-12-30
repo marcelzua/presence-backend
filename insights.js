@@ -28,7 +28,7 @@ const COUNTS = new Set(['new', 'back', 'month', 'app_open', 'login_open', 'login
   'vibe_open', 'vibe_send', 'vibe_close', 'vibe_fix', 'vibe_early', 'vibe_away', 'vibe_lost', 'gps_yes', 'gps_no',
   'kids_on', 'kids_off', 'city_change', 'time_hot', 'time_tonight', 'time_tomorrow', 'time_soon',
   'map_now', 'map_tonight', 'map_card', 'search', 'pass_on',
-  'private_new', 'invite_yes', 'invite_no']);
+  'private_new', 'invite_yes', 'invite_no', 'link_open', 'link_seek', 'link_new', 'kept_back']);
 
 const same = (a, b) => {
   const h = s => crypto.createHash('sha256').update(String(s)).digest();
@@ -60,7 +60,7 @@ function limiter(max, minutes) {
   };
 }
 
-module.exports = function insights(app, { SUPABASE_URL, findEvent }) {
+module.exports = function insights(app, { SUPABASE_URL, findEvent, loadCity, cityNames }) {
   app.set('trust proxy', 1);          // Render sits in front of us
 
   async function db(fn, args) {
@@ -154,6 +154,9 @@ module.exports = function insights(app, { SUPABASE_URL, findEvent }) {
     res.json({ ok: true, vibes: await currentVibes() });
   }));
 
+  // ---------- invitation links and saved seeks ----------
+  require('./links')(app, { db, limiter, guard, findEvent, loadCity, fetch, cityNames });
+
   // ---------- dashboard ----------
   const page = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
   app.get('/stats', (req, res) => {
@@ -191,8 +194,9 @@ module.exports = function insights(app, { SUPABASE_URL, findEvent }) {
         try { await db('presence_stats', { p_days: 7, p_city: '' }); checked.database = 'ok'; }
         catch (e) { checked.database = / 40[13] /.test(e.message) ? 'key refused' : / 404 /.test(e.message) ? 'insights.sql has not been run' : 'not reachable'; }
         try { await db('presence_vibes'); checked.votes = 'ok'; } catch { checked.votes = 'vibes.sql has not been run'; }
+        try { await db('presence_link_look', { p_id: 'none' }); checked.links = 'ok'; } catch { checked.links = 'links.sql has not been run'; }
       }
     }
-    res.json({ votes: checked.votes, login: ready() && checked.database === 'ok' ? 'ready' : 'not ready', database: checked.database, missing: missing() });
+    res.json({ links: checked.links, votes: checked.votes, login: ready() && checked.database === 'ok' ? 'ready' : 'not ready', database: checked.database, missing: missing() });
   });
 };

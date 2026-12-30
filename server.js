@@ -9,7 +9,7 @@ const fetch = require('node-fetch');
 const places = require('./places');
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '300kb' }));
 app.use((req, res, next) => {
   res.header('Access-Control-Allow-Origin', '*');
   res.header('Access-Control-Allow-Headers', 'Content-Type');
@@ -78,15 +78,18 @@ places.configure({ SUPABASE_URL, SUPABASE_KEY });
 // Login code, anonymous totals and the dashboard at /stats
 // findEvent: the event, null if that city has no such event, undefined if we can't tell yet
 let known = { at: 0, cities: {} };
-function findEvent(id, city) {
-  if (Date.now() - known.at > 60000) {
+function findEvent(id, city, fresh = false) {
+  if (fresh || Date.now() - known.at > 60000) {
     const c = loadCache();
     known = { at: Date.now(), cities: Object.fromEntries(Object.entries(c).map(([k, v]) => [k, new Map((v.events || []).map(e => [e.id, e]))])) };
   }
   const list = known.cities[String(city).toLowerCase()];
   return list && list.size ? list.get(id) || null : undefined;
 }
-require('./insights')(app, { SUPABASE_URL, findEvent });
+require('./insights')(app, {
+  SUPABASE_URL, findEvent, loadCity: city => refreshCity(city),
+  cityNames: Object.fromEntries(Object.keys(CITY_IDS).map(c => [c, c[0].toUpperCase() + c.slice(1)])),
+});
 
 const lastGood = {};
 
