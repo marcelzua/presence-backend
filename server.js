@@ -75,6 +75,9 @@ function saveCache(c) {
 // also saves new venues; without it, it can only read them.
 places.configure({ SUPABASE_URL, SUPABASE_KEY });
 
+// Login code, anonymous totals and the dashboard at /stats
+require('./insights')(app, { SUPABASE_URL });
+
 const lastGood = {};
 
 // ---------- SUPABASE: manually added events ----------

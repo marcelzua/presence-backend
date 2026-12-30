@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>presence. pulse of the app</title>
+<style>
+:root{--paper:#f5f0e8;--card:#fbf8f2;--ink:#1a1510;--ink2:#5a564e;--ink3:#7d786e;--line:#ddd7cb;--track:#e9e3d7;
+--ruby:#E0115F;--violet:#7a45a0;--mono:"Courier New",Courier,monospace;--sans:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans)}
+header{background:var(--ink);border-bottom:4px solid var(--ruby);color:var(--paper);padding:14px 20px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.logo{font:500 21px var(--mono);letter-spacing:1px}.logo b{color:var(--ruby)}header small{font:12px var(--mono);color:#b9b3a6}
+main{max-width:1120px;margin:0 auto;padding:18px 16px 60px}
+.demo{background:var(--ruby);color:#fff;padding:9px 14px;font-weight:600;margin-bottom:14px}
+.filters{display:flex;gap:16px;flex-wrap:wrap;align-items:end;margin:0 0 18px}
+.filters label,.f{font-size:12px;color:var(--ink2);display:flex;flex-direction:column;gap:4px}
+.seg{display:flex;border:1.5px solid var(--ink)}.seg button{border:0;background:none;padding:8px 13px;font:500 14px var(--sans);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+select,input{border:1.5px solid var(--ink);background:var(--card);color:var(--ink);padding:8px 10px;font:14px var(--sans);border-radius:0}
+:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;transition:opacity .15s}.busy{opacity:.45}
+.card{background:var(--card);border:1.5px solid var(--ink);padding:16px 18px;grid-column:span 12;min-width:0}
+.full{grid-column:span 12;min-width:0}.full .card{grid-column:auto}@media(min-width:800px){.full.s5{grid-column:span 5}.s4{grid-column:span 4}.s6{grid-column:span 6}.s5{grid-column:span 5}.s7{grid-column:span 7}.s8{grid-column:span 8}}
+h2{font-size:17px;line-height:1.3;margin:0 0 2px}.says{color:var(--ink2);margin:0 0 14px;max-width:70ch}
+.sec{grid-column:span 12;font:500 13px var(--mono);letter-spacing:1px;margin:14px 0 -4px;border-bottom:1.5px solid var(--ink);padding-bottom:5px}
+.hero{font-size:68px;line-height:1;font-weight:650;letter-spacing:-2px;margin:4px 0 8px}
+.tile .v{font-size:34px;font-weight:650;line-height:1.15}.tile .k{color:var(--ink2);font-size:13px}.tile .d{font-size:13px;color:var(--ink2);margin-top:4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:18px}
+.people{display:flex;gap:7px;margin:7px 0 4px}.people i{width:20px;height:28px;flex:none}
+.retrow{display:grid;grid-template-columns:1fr auto;gap:2px 16px;padding:11px 0;border-top:1px solid var(--line)}.retrow:first-of-type{border:0;padding-top:0}
+.retrow b{font-size:28px;font-weight:650;line-height:1;align-self:end}.retrow .people{grid-column:1}.retrow span{font-size:14px}.retrow small{color:var(--ink3);text-align:right;align-self:center;font-size:12.5px}
+.leg{display:flex;gap:16px;font-size:13px;color:var(--ink2);margin:0 0 8px;flex-wrap:wrap}.leg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.bars{display:grid;grid-template-columns:minmax(96px,max-content) 1fr;gap:7px 12px;align-items:center;font-size:14px}
+.bars .t{display:flex;align-items:center;gap:8px;min-width:0;height:22px}.bars .b{height:16px;border-radius:0 4px 4px 0;min-width:2px}.bars .n{font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
+.div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1.5fr);gap:7px 0;align-items:center;font-size:14px}
+.div .nm{overflow-wrap:break-word;min-width:0;padding-right:10px;line-height:1.25}.div .l{display:flex;justify-content:flex-end;align-items:center;gap:7px;border-right:1.5px solid var(--ink);height:22px}.div .r{display:flex;align-items:center;gap:7px;height:22px}
+.div .l .b{height:15px;border-radius:4px 0 0 4px;background:var(--ruby)}.div .r .b{height:15px;border-radius:0 4px 4px 0;background:var(--violet)}.div .n{font-size:12.5px;font-variant-numeric:tabular-nums}
+.hm{border-collapse:separate;border-spacing:2px;width:100%;font-size:13px;table-layout:fixed}.hm th{font-weight:500;color:var(--ink2);font-size:12px;padding:3px 2px}.hm th:first-child{width:62px;text-align:left}.hm td{text-align:center;height:30px;border-radius:3px;font-variant-numeric:tabular-nums}
+.words{display:flex;flex-wrap:wrap;gap:8px}.words span{border:1.5px solid var(--ink);padding:4px 10px;font-size:14px}.words b{color:var(--ink3);font-weight:500;margin-left:6px}
+details{margin-top:12px;font-size:13px}summary{cursor:pointer;color:var(--ink2)}details table{border-collapse:collapse;margin-top:8px;width:100%}details td,details th{border-bottom:1px solid var(--line);padding:4px 8px 4px 0;text-align:left;font-variant-numeric:tabular-nums}
+.scroll{max-height:260px;overflow:auto}.empty{color:var(--ink3);padding:14px 0}
+svg text{font:12px var(--sans);fill:var(--ink2)}
+#tip{position:fixed;z-index:9;background:var(--ink);color:var(--paper);padding:7px 10px;font-size:13px;pointer-events:none;display:none;max-width:260px}#tip b{font-size:15px}#tip div{display:flex;gap:7px;align-items:center}#tip i{width:12px;height:3px;flex:none}
+#login{max-width:340px;margin:70px auto;display:grid;gap:12px}#login button{background:var(--ink);color:var(--paper);border:0;padding:12px;font:500 15px var(--sans);cursor:pointer}#msg{color:#a50b45;min-height:1.5em}
+.hit:hover,.hit:focus{filter:brightness(1.18)}[hidden]{display:none!important}
+@media(max-width:480px){.people{gap:3px}.people i{width:17px}.retrow{gap:2px 8px}.div{grid-template-columns:minmax(0,1.15fr) minmax(0,1.2fr) minmax(0,1.4fr);font-size:13px}.card{padding:14px}.bars{font-size:13px}}
+</style></head><body>
+<header><span class="logo">presence<b>.</b></span><small>what gets used, and who comes back</small></header>
+<main>
+<form id="login" hidden><label for="pw">Dashboard password</label><input id="pw" type="password" autocomplete="current-password" required><button>Open</button><div id="msg" role="alert"></div></form>
+<div id="dash" hidden>
+<div class="demo" id="demo" hidden>SAMPLE DATA. These people don't exist. It only shows what the page will look like.</div>
+<div class="filters"><div class="f">Period<div class="seg" id="per"><button data-d="7">7 days</button><button data-d="30">30 days</button><button data-d="90">90 days</button></div></div>
+<label>City<select id="city"><option value="">All cities</option></select></label>
+</div>
+<div class="grid" id="g"></div></div></main><div id="tip" role="status"></div>
+<script>
+const DEMO=/*DEMO*/null;
+const $=s=>document.querySelector(s);let S={days:30,city:''},pw='',cities='';
+try{pw=sessionStorage.getItem('pw')||''}catch(e){}
+const h=(t,a,...k)=>{const e=document.createElement(t);for(const x in a||{})x==='on'?Object.entries(a.on).forEach(([n,f])=>e.addEventListener(n,f)):e.setAttribute(x,a[x]);k.flat(9).forEach(c=>c!=null&&e.append(c));return e};
+const v=(t,a,...k)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const x in a||{})e.setAttribute(x,a[x]);k.forEach(c=>e.append(c));return e};
+const fmt=n=>Number(n).toLocaleString('en-GB'),pct=(a,b)=>b?Math.round(100*a/b):0;
+const RU='var(--ruby)',VI='var(--violet)';
+const day=(s,o)=>new Date(s+'T12:00').toLocaleDateString('en-GB',o||{day:'numeric',month:'short'});
+const plural=(n,a,b)=>fmt(n)+' '+(n===1?a:b);
+const tip=$('#tip');
+function tipOn(el,title,rows){const show=e=>{tip.textContent='';tip.append(h('div',{},title));rows.forEach(r=>tip.append(h('div',{},r[2]?h('i',{style:'background:'+r[2]}):null,h('b',{},r[0]),r[1])));tip.style.display='block';const b=el.getBoundingClientRect(),x=e.clientX||b.x+b.width/2,y=e.clientY||b.y;tip.style.left=Math.max(6,Math.min(innerWidth-tip.offsetWidth-8,x+12))+'px';tip.style.top=Math.max(6,y-tip.offsetHeight-12)+'px'};
+ const off=()=>tip.style.display='none';el.setAttribute('tabindex','0');el.setAttribute('aria-label',title+': '+rows.map(r=>r[0]+' '+r[1]).join(', '));el.classList.add('hit');el.addEventListener('pointermove',show);el.addEventListener('focus',show);el.addEventListener('pointerleave',off);el.addEventListener('blur',off);return el}
+const table=(head,rows)=>h('details',{},h('summary',{},'Show the numbers'),h('div',{class:'scroll'},h('table',{},h('tr',{},head.map(x=>h('th',{},x))),rows.map(r=>h('tr',{},r.map(x=>h('td',{},String(x))))))));
+const card=(c,t,s,...k)=>h('section',{class:'card '+c},h('h2',{},t),s?h('p',{class:'says'},s):null,...k);
+const sec=t=>h('div',{class:'sec'},t);const none=t=>h('div',{class:'empty'},t||'Nothing yet.');
+const change=(a,b)=>!b?'no earlier period to compare':a===b?'same as the period before':(a>b?'▲ ':'▼ ')+Math.abs(Math.round(100*(a-b)/b))+'% vs the period before';
+function person(on){const s=v('svg',{viewBox:'0 0 20 28',width:20,height:28}),f=on?VI:'var(--track)';s.append(v('circle',{cx:10,cy:6,r:5.4,fill:f}),v('path',{d:'M2 28v-8a8 8 0 0 1 16 0v8z',fill:f}));const i=h('i');i.append(s);return i}
+
+function render(D){
+ const g=$('#g');g.textContent='';const U=k=>(D.usage[k]||[0,0])[0],P=k=>(D.usage[k]||[0,0])[1],R=D.returned;
+ const det=k=>D.details.filter(x=>x[0]===k).map(x=>[x[1],x[2]]);
+ g.append(sec('PEOPLE'));
+ // hero
+ const few=R.ret_week[1]<20,[wk,wn]=R.ret_week,sum2=(a,k)=>a.reduce((x,y)=>x+y[k],0),fresh=sum2(D.daily,'fresh'),back=sum2(D.daily,'back');
+ g.append(card('s4','Come back within a week',null,h('div',{class:'hero'},wn?pct(wk,wn)+'%':'–'),h('p',{class:'says',style:'margin:0'},!wn?'The first answer comes about two weeks after launch.':few?`${wk} of ${plural(wn,'person','people')}. Too few people so far to draw conclusions.`:`${fmt(wk)} of ${fmt(wn)} people opened presence. again in the 7 days after their first visit.`)));
+ const T=(k,val,d)=>h('div',{class:'tile'},h('div',{class:'k'},k),h('div',{class:'v'},val),h('div',{class:'d'},d));
+ g.append(h('section',{class:'card s8'},h('div',{class:'tiles'},
+  T('People this month',fmt(D.month),D.monthPrev?`last month: ${fmt(D.monthPrev)}`:'since the 1st'),
+  T('New people',fmt(fresh),'in the last '+D.days+' days'),
+  T('Vibe checks sent',fmt(U('vibe_send')),change(U('vibe_send'),P('vibe_send'))),
+  T('Events sought',fmt(U('seek')),change(U('seek'),P('seek')))),
+  h('p',{class:'says',style:'margin:18px 0 0'},'Everyone so far: '+plural(D.everyone,'person','people')+'. A "person" is one phone or browser. We never know whose.')));
+ // daily
+ const best=D.daily.reduce((a,b)=>b.fresh+b.back>a.fresh+a.back?b:a),nf=fresh;
+ g.append(card('','People per day',fresh+back?`Busiest day: ${day(best.d,{weekday:'long',day:'numeric',month:'long'})}, with ${plural(best.fresh+best.back,'person','people')}. ${plural(nf,'person was','people were')} new in this period.`:null,
+  fresh+back?[h('div',{class:'leg'},h('span',{},h('i',{style:'background:'+VI}),'came back'),h('span',{},h('i',{style:'background:'+RU}),'first time')),columns(D.daily),table(['Day','Came back','First time'],D.daily.slice().reverse().map(x=>[day(x.d,{weekday:'short',day:'numeric',month:'short'}),x.back,x.fresh]))]:none('Nobody in this period yet.')));
+ // retention
+ const rr=(t,k,n,w)=>{const p=pct(k,n);return h('div',{class:'retrow'},h('span',{},t),n?h('b',{},p+'%'):h('b',{},'–'),h('div',{class:'people','aria-hidden':'true'},Array.from({length:10},(_,i)=>person(n&&i<Math.round(p/10)))),h('small',{},n?`${fmt(k)} of ${fmt(n)}`:w))};
+ g.append(card('s5','Out of 10 people, how many return?','Purple ones came back after their first visit.',rr('the next day',...R.ret_day,'not yet'),rr('within a week',...R.ret_week,'not yet'),rr('later in the first month',...R.ret_month,'needs a month')));
+ // cohorts
+ const shade=p=>`color-mix(in oklab,var(--violet) ${Math.round(8+p*.92)}%,var(--card))`;
+ g.append(card('s7','Do people who joined later stay longer?','Each row is a group that joined in the same week. Read to the right: how many of them were still coming. If lower rows get darker, your updates are working.',
+  D.cohorts.length?h('div',{style:'overflow-x:auto'},h('table',{class:'hm'},h('tr',{},h('th',{},'Joined'),h('th',{},'People'),[1,2,3,4,5,6].map(i=>h('th',{},'+'+i+' wk'))),
+   D.cohorts.map(c=>h('tr',{},h('th',{},day(c.wk)),h('td',{},fmt(c.size)),c.k.map((k,i)=>{if(k==null)return h('td',{style:'color:var(--ink3)'},'·');const p=pct(k,c.size),q=h('td',{style:`background:${shade(p)};color:${p>62?'#fff':'var(--ink)'}`},p+'%');return tipOn(q,`Joined ${day(c.wk)}, ${i+1} ${i?'weeks':'week'} later`,[[k,`of ${c.size} came`,VI]])}))))):none()));
+ // frequency
+ const FL=[['first visit',D.everyone],['2 days',D.freq[0]],['4 days',D.freq[1]],['8 days',D.freq[2]],['20 days',D.freq[3]]];
+ g.append(card('s6','How far do people get?',D.everyone?`${pct(D.freq[1],D.everyone)}% have used presence. on at least 4 different days.`:null,D.everyone?[bars(FL,VI,n=>[[pct(n,D.everyone)+'%','of everyone']]),table(['Used on at least','People'],FL)]:none()));
+ // vibe
+ const vo=U('vibe_open'),vs=U('vibe_send');
+ const V=[['opened',vo],['sent',vs],['closed without sending',U('vibe_close')],['repositioned 3 times or more',U('vibe_fix')],['tapped before the event began',U('vibe_early')]];
+ g.append(card('s6','Does the vibe bar work?',vo?`${pct(vs,vo)} of every 100 openings end in a sent vibe.`+(U('vibe_fix')/vo>.25?' Many people reposition it again and again: the bar is still hard to set.':''):null,vo||U('vibe_early')?[bars(V,VI),table(['Step','Now','Period before'],V.map((x,i)=>[x[0],x[1],P(['vibe_open','vibe_send','vibe_close','vibe_fix','vibe_early'][i])]))]:none()));
+ // functions
+ g.append(sec('FUNCTIONS (daily totals, nobody\'s name on them)'));
+ const F=[['event opened','event_open'],['card opened on the map','map_card'],['seek','seek'],['shun','shun'],['undo a shun','undo'],['dtl','event_dtl'],['search','search'],['genre filter',null],['kids switched on','kids_on'],['city changed','city_change'],['pass it on','pass_on'],['private event created','private_new'],['route opened','screen_route'],['now on the map','map_now']]
+  .map(([l,k])=>k?[l,U(k),P(k)]:[l,det('genre_filter').reduce((a,b)=>a+b[1],0),null]).sort((a,b)=>b[1]-a[1]);
+ const sum=F.reduce((a,b)=>a+b[1],0),dead=F.filter(x=>!x[1]).map(x=>x[0]);
+ g.append(card('s7','What gets used, what doesn\'t',sum?`"${F[0][0]}" is used most.`+(dead.length?` Not used at all: ${dead.join(', ')}.`:` Used least: ${F[F.length-1][0]}.`):null,sum?[bars(F.map(x=>[x[0],x[1]]),VI,(n,i)=>F[i][2]==null?[]:[[fmt(F[i][2]),'in the period before']]),table(['Function','Now','Period before'],F.map(x=>[x[0],x[1],x[2]==null?'–':x[2]]))]:none()));
+ const W=[['tonight','time_tonight'],['hot','time_hot'],['tomorrow','time_tomorrow'],['soon','time_soon']].map(([l,k])=>[l,U(k)]).sort((a,b)=>b[1]-a[1]);
+ const no=det('search_none');
+ g.append(h('div',{class:'s5 full',style:'display:grid;gap:14px;align-content:start'},
+  card('','Searched for, but not found',no.length?'What people miss. Good candidates for new venues.':null,no.length?h('div',{class:'words'},no.slice(0,24).map(([w,n])=>h('span',{},w,h('b',{},n+'×')))):none('No empty searches yet.')),
+  card('','Which time do they switch to?','"Tonight" is already on when the list opens, so only later taps count.',W[0][1]?bars(W,VI):none())));
+ // venues & genres
+ g.append(sec('EVENTS'));
+ for(const [t,k] of [['Venues: sought or shunned','venue'],['Genres: sought or shunned','genre']]){
+  const m={};for(const [x,j] of [['seek',0],['shun',1],['open',2]])det(k+'_'+x).forEach(([n,c])=>(m[n]=m[n]||[0,0,0])[j]=c);
+  const all=Object.entries(m).sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1]),L=all.filter(x=>x[1][0]+x[1][1]).slice(0,12),mx=Math.max(1,...L.map(x=>Math.max(x[1][0],x[1][1])));
+  const top=L.slice().sort((a,b)=>b[1][0]-a[1][0])[0];
+  g.append(card('s6',t,top?`Most wanted: ${top[0]}.`:null,L.length?[h('div',{class:'leg'},h('span',{},h('i',{style:'background:'+RU}),'shunned'),h('span',{},h('i',{style:'background:'+VI}),'sought')),
+   h('div',{class:'div'},L.map(([n,c])=>[h('div',{class:'nm'},n),
+    tipOn(h('div',{class:'l'},c[1]?h('span',{class:'n'},fmt(c[1])):null,h('div',{class:'b',style:`width:${c[1]/mx*78}%`})),n,[[fmt(c[1]),'shunned',RU],[fmt(c[0]),'sought',VI],[fmt(c[2]),'opened']]),
+    tipOn(h('div',{class:'r'},h('div',{class:'b',style:`width:${c[0]/mx*78}%`}),c[0]?h('span',{class:'n'},fmt(c[0])):null),n,[[fmt(c[0]),'sought',VI],[fmt(c[1]),'shunned',RU],[fmt(c[2]),'opened']])])),
+   table([k==='venue'?'Venue':'Genre','Opened','Sought','Shunned'],all.map(([n,c])=>[n,c[2],c[0],c[1]]))]:none()));
+ }
+}
+function bars(rows,col,more){const mx=Math.max(1,...rows.map(r=>r[1]));return h('div',{class:'bars'},rows.map(([l,n],i)=>[h('div',{},l),tipOn(h('div',{class:'t'},h('div',{class:'b',style:`width:${n/mx*82}%;background:${n?col:'var(--line)'}`}),h('span',{class:'n'},fmt(n))),l,[[fmt(n),'',col],...(more?more(n,i):[])])]))}
+function columns(d){
+ const W=Math.max(300,Math.min(1080,innerWidth-70)),H=230,L=34,B=24,iw=W-L-4,ih=H-B-10,mx=Math.max(...d.map(x=>x.fresh+x.back),1);
+ const st=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000,10000].find(s=>mx/s<=4)||mx,top=Math.ceil(mx/st)*st,y=n=>10+ih-n/top*ih,bw=iw/d.length,w=Math.min(24,Math.max(2,bw-2));
+ const s=v('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',role:'group','aria-label':'People per day'});
+ for(let n=0;n<=top;n+=st){s.append(v('line',{x1:L,x2:W,y1:y(n),y2:y(n),stroke:'var(--line)'}));const t=v('text',{x:L-7,y:y(n)+4,'text-anchor':'end'});t.textContent=fmt(n);s.append(t)}
+ const every=Math.ceil(d.length/Math.floor(iw/62));
+ const cap=(x,yy,hh,f)=>{const r=Math.min(4,w/2,hh);return v('path',{fill:f,d:`M${x} ${yy+hh}V${yy+r}q0 ${-r} ${r} ${-r}h${w-2*r}q${r} 0 ${r} ${r}V${yy+hh}z`})};
+ d.forEach((q,i)=>{const x=L+i*bw+(bw-w)/2,gr=v('g',{}),yb=y(q.back),hb=y(0)-yb;
+  if(q.back)gr.append(q.fresh?v('rect',{x,y:yb,width:w,height:hb,fill:VI}):cap(x,yb,hb,VI));
+  if(q.fresh){const yf=y(q.back+q.fresh),hf=yb-yf-(q.back?2:0);if(hf>0)gr.append(cap(x,yf,hf,RU))}
+  gr.append(v('rect',{x:L+i*bw,y:8,width:bw,height:ih+2,fill:'transparent'}));s.append(tipOn(gr,day(q.d,{weekday:'long',day:'numeric',month:'short'}),[[q.back,'came back',VI],[q.fresh,'first time',RU]]));
+  if((d.length-1-i)%every===0){const t=v('text',{x:x+w/2,y:H-6,'text-anchor':i===d.length-1&&bw<40?'end':'middle'});t.textContent=day(q.d);s.append(t)}});
+ return s}
+
+let last,run=0;
+async function load(){
+ const me=++run;document.querySelectorAll('#per button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===S.days));
+ if(DEMO){$('#dash').hidden=false;$('#demo').hidden=false;last=DEMO[S.days+'|'+S.city];fillCities(last.cities);return render(last)}
+ if(!pw){$('#login').hidden=false;$('#dash').hidden=true;return $('#pw').focus()}
+ $('#g').classList.add('busy');$('#msg').textContent='';let r,j;
+ try{r=await fetch('/stats/data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw,...S})});j=await r.json()}catch(e){r={ok:false,status:0};j={}}
+ if(me!==run)return;$('#g').classList.remove('busy');
+ if(!r.ok){if(r.status===401){pw='';try{sessionStorage.removeItem('pw')}catch(e){}}
+  $('#login').hidden=false;$('#dash').hidden=true;$('#msg').textContent=r.status===401?'Wrong password.':r.status===429?'Too many tries. Wait 15 minutes.':r.status===503?'Not set up yet. Missing on Render: '+(j.missing||[]).join(', '):r.status===502?'The database does not answer. Has insights.sql been run in Supabase?':'No connection to the server. Try again in a minute.';return}
+ try{sessionStorage.setItem('pw',pw)}catch(e){}
+ $('#login').hidden=true;$('#dash').hidden=false;last=j;fillCities(j.cities);render(j)}
+function fillCities(c){if(cities===c.join())return;cities=c.join();const s=$('#city');[...s.options].slice(1).forEach(o=>o.remove());c.forEach(x=>s.append(h('option',{value:x},x)));s.value=S.city}
+$('#login').onsubmit=e=>{e.preventDefault();pw=$('#pw').value;load()};
+$('#per').onclick=e=>{if(e.target.dataset.d){S.days=+e.target.dataset.d;load()}};
+$('#city').onchange=e=>{S.city=e.target.value;load()};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>last&&render(last),200)});load();
+</script></body></html>
