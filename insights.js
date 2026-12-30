@@ -7,7 +7,8 @@
 //   SUPABASE_SECRET_KEY  the backend's own key to the database
 //   JOKER_CODE           the code that opens the app without an SMS
 //   STATS_PASSWORD       opens the dashboard at /stats
-//   CONTACT_EMAIL        shown on the privacy page
+//   CONTACT_EMAIL        shown on the privacy and terms pages
+//   OPERATOR_NAME        the person or company behind presence, shown there too (optional)
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -139,9 +140,10 @@ module.exports = function insights(app, { SUPABASE_URL }) {
     }));
   }));
 
-  app.get('/privacy', (req, res) => {
+  app.get(['/privacy', '/terms'], (req, res) => {
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    res.type('html').send(page('privacy.html').replace(/\{\{CONTACT\}\}/g, () => esc(E.CONTACT_EMAIL || '(contact address follows)')));
+    res.type('html').send(page(req.path.slice(1).replace(/\W/g, '') === 'terms' ? 'terms.html' : 'privacy.html')
+      .replace(/\{\{CONTACT\}\}/g, () => esc([E.OPERATOR_NAME, E.CONTACT_EMAIL].filter(Boolean).join(', ') || '(contact address follows)')));
   });
 
   // Names of missing settings only, never their values.
