@@ -76,7 +76,17 @@ function saveCache(c) {
 places.configure({ SUPABASE_URL, SUPABASE_KEY });
 
 // Login code, anonymous totals and the dashboard at /stats
-require('./insights')(app, { SUPABASE_URL });
+// findEvent: the event, null if that city has no such event, undefined if we can't tell yet
+let known = { at: 0, cities: {} };
+function findEvent(id, city) {
+  if (Date.now() - known.at > 60000) {
+    const c = loadCache();
+    known = { at: Date.now(), cities: Object.fromEntries(Object.entries(c).map(([k, v]) => [k, new Map((v.events || []).map(e => [e.id, e]))])) };
+  }
+  const list = known.cities[String(city).toLowerCase()];
+  return list && list.size ? list.get(id) || null : undefined;
+}
+require('./insights')(app, { SUPABASE_URL, findEvent });
 
 const lastGood = {};
 
@@ -152,7 +162,8 @@ async function fetchSupabaseEvents(city) {
 const RA_MAX_PAGES = 6;
 
 async function fetchRAPage(city, cityId, page) {
-  const today = new Date().toISOString().split('T')[0];
+  // from yesterday: at 1 am last night's parties are still on
+  const today = new Date(Date.now() - 86400000).toISOString().split('T')[0];
   const twoWeeks = new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0];
 
     const res = await fetch('https://ra.co/graphql', {

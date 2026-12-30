@@ -101,8 +101,8 @@ function render(D){
  g.append(card('s6','How far do people get?',D.everyone?`${pct(D.freq[1],D.everyone)}% have used presence. on at least 4 different days.`:null,D.everyone?[bars(FL,VI,n=>[[pct(n,D.everyone)+'%','of everyone']]),table(['Used on at least','People'],FL)]:none()));
  // vibe
  const vo=U('vibe_open'),vs=U('vibe_send');
- const V=[['opened',vo],['sent',vs],['closed without sending',U('vibe_close')],['repositioned 3 times or more',U('vibe_fix')],['tapped before the event began',U('vibe_early')]];
- g.append(card('s6','Does the vibe bar work?',vo?`${pct(vs,vo)} of every 100 openings end in a sent vibe.`+(U('vibe_fix')/vo>.25?' Many people reposition it again and again: the bar is still hard to set.':''):null,vo||U('vibe_early')?[bars(V,VI),table(['Step','Now','Period before'],V.map((x,i)=>[x[0],x[1],P(['vibe_open','vibe_send','vibe_close','vibe_fix','vibe_early'][i])]))]:none()));
+ const V=[['opened',vo],['sent',vs],['closed without sending',U('vibe_close')],['repositioned 3 times or more',U('vibe_fix')],['tapped before the event began',U('vibe_early')],['tapped, but not at the venue',U('vibe_away')],['location allowed',U('gps_yes')],['location refused',U('gps_no')]];
+ g.append(card('s6','Does the vibe bar work?',vo?`${pct(vs,vo)} of every 100 openings end in a sent vibe.`+(U('vibe_fix')/vo>.25?' Many people reposition it again and again: the bar is still hard to set.':''):null,vo||U('vibe_early')?[bars(V,VI),table(['Step','Now','Period before'],V.map((x,i)=>[x[0],x[1],P(['vibe_open','vibe_send','vibe_close','vibe_fix','vibe_early','vibe_away','gps_yes','gps_no'][i])]))]:none()));
  // functions
  g.append(sec('FUNCTIONS (daily totals, nobody\'s name on them)'));
  const F=[['event opened','event_open'],['card opened on the map','map_card'],['seek','seek'],['shun','shun'],['undo a shun','undo'],['dtl','event_dtl'],['search','search'],['genre filter',null],['kids switched on','kids_on'],['city changed','city_change'],['pass it on','pass_on'],['private event created','private_new'],['route opened','screen_route'],['now on the map','map_now']]
@@ -114,6 +114,9 @@ function render(D){
  g.append(h('div',{class:'s5 full',style:'display:grid;gap:14px;align-content:start'},
   card('','Searched for, but not found',no.length?'What people miss. Good candidates for new venues.':null,no.length?h('div',{class:'words'},no.slice(0,24).map(([w,n])=>h('span',{},w,h('b',{},n+'×')))):none('No empty searches yet.')),
   card('','Which time do they switch to?','"Tonight" is already on when the list opens, so only later taps count.',W[0][1]?bars(W,VI):none())));
+ // wrong spots on the map
+ const far=det('vibe_far');
+ if(far.length)g.append(card('','Too far away to vote','Many at one venue? Then its spot on our map may be wrong, and its real guests can\'t vote.',h('div',{class:'words'},far.slice(0,20).map(([w,n])=>h('span',{},w,h('b',{},n+'×'))))));
  // venues & genres
  g.append(sec('EVENTS'));
  for(const [t,k] of [['Venues: sought or shunned','venue'],['Genres: sought or shunned','genre']]){
